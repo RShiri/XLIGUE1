@@ -1,0 +1,13 @@
+# Raw WhoScored match JSONs are huge (~2 MB each) and stay local (backed up by RSoccer/tools/backup_raw.py);
+# the built ligue1_dashboard/ files are what RSoccer imports.
+ligue1/matches/
+ligue1/output/
+ligue1_png/
+.env
+.claude/
+__pycache__/
+*.py[cod]
+*.bak
+*.log
+venv/
+.venv/
