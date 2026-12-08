@@ -11,3 +11,6 @@ __pycache__/
 *.log
 venv/
 .venv/
+
+# WhoScored id cache (machine-local)
+ligue1/whoscored_ids.json
