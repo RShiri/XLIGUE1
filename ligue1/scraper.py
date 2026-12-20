@@ -1291,6 +1291,19 @@ def _ws_cache_add(hrefs) -> int:
     return added
 
 
+# Set when WhoScored answered with a Cloudflare page; backfill.py reads it to stop asking.
+WS_STATUS = {"blocked": False}
+_CF_MARKS = ("Just a moment", "cf-browser-verification", "Attention Required",
+             "Enable JavaScript and cookies")
+
+
+def _note_block(html: str) -> bool:
+    hit = any(m in (html or "") for m in _CF_MARKS)
+    if hit:
+        WS_STATUS["blocked"] = True
+    return hit
+
+
 def _ws_cache_lookup(home_name: str, away_name: str) -> int | None:
     """The newest cached WhoScored id whose slug has the home club BEFORE the away club
     (so the reverse fixture never matches); newest = this season's."""
@@ -1434,6 +1447,11 @@ def _merge_sources(by_source: "dict[str, dict]") -> dict:
 # BUILD LIGUE1 MATCH JSON
 # ══════════════════════════════════════════════════════════════════════════
 
+def _schedule_row(match_id) -> dict:
+    """This match in our own schedule: the fallback when a source's score or date can't be read."""
+    return next((m for m in _load_schedule() if str(m.get("fotmob_id")) == str(match_id)), {})
+
+
 def build_match_json(fm_data: dict, ws_data: dict | None,
                      xml_match: dict | None = None) -> dict:
     """
@@ -1452,7 +1470,7 @@ def build_match_json(fm_data: dict, ws_data: dict | None,
         away_name = FOTMOB_NAME_OVERRIDES.get(xml_match.get("away", {}).get("name", "Away"), xml_match.get("away", {}).get("name", "Away"))
         home_id   = xml_match.get("home", {}).get("id")
         away_id   = xml_match.get("away", {}).get("id")
-        score_str = xml_match.get("status", {}).get("scoreStr", "0 - 0")
+        score_str = xml_match.get("status", {}).get("scoreStr") or ""
         utc_time  = xml_match.get("status", {}).get("utcTime", "")
         general   = {"matchId": xml_match.get("id", 0)}
     else:
@@ -1465,7 +1483,7 @@ def build_match_json(fm_data: dict, ws_data: dict | None,
         away_id   = away_info.get("id")
         home_name = FOTMOB_NAME_OVERRIDES.get(home_info.get("name", "Home"), home_info.get("name", "Home"))
         away_name = FOTMOB_NAME_OVERRIDES.get(away_info.get("name", "Away"), away_info.get("name", "Away"))
-        score_str = header.get("status", {}).get("scoreStr", "0 - 0")
+        score_str = header.get("status", {}).get("scoreStr") or ""
         utc_time  = header.get("status", {}).get("utcTime", "")
 
     try:
@@ -1473,13 +1491,21 @@ def build_match_json(fm_data: dict, ws_data: dict | None,
         home_score = int(parts[0].strip())
         away_score = int(parts[1].strip())
     except Exception:
-        home_score = away_score = 0
+        # Never invent a 0-0: use our schedule's score, or WhoScored's goals below; with neither
+        # the scrape fails and is tried again on the next run.
+        row = _schedule_row(general.get("matchId"))
+        home_score, away_score = row.get("home_score"), row.get("away_score")
+        if (home_score is None or away_score is None) and not (ws_data and ws_data.get("events")):
+            raise ValueError(f"no readable score for {home_name} v {away_name} ({score_str!r})")
 
     try:
         dt = datetime.fromisoformat(utc_time.replace("Z", "+00:00"))
         date_str = dt.strftime("%Y-%m-%d")
     except Exception:
-        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        row = _schedule_row(general.get("matchId"))
+        date_str = str(row.get("kickoff_utc") or row.get("date") or (ws_data or {}).get("startDate") or "")[:10]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_str):   # today's date would file it on the wrong day
+            raise ValueError(f"no readable date for {home_name} v {away_name} ({utc_time!r})")
 
     venue_info = _parse_fotmob_venue(fm_data) if not fotmob_unavailable else {
         "venue": "", "city": "", "country": "France", "stage": "Ligue 1"
@@ -1800,8 +1826,10 @@ def fetch_and_save(fotmob_id: int, season: str = "2025-26", fotmob_only: bool = 
                         fotmob_id, out_path.name)
             return None
 
-    with open(out_path, "w", encoding="utf-8") as fh:
+    tmp = Path(str(out_path) + ".part")      # a shutdown mid-write must not leave half a match file
+    with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(match_json, fh, indent=2)
+    os.replace(tmp, out_path)
 
     _fetched_ids.add(fotmob_id)
     log.info("Saved → %s", out_path)
