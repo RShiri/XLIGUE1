@@ -51,6 +51,8 @@ _ALIASES = {
     "usleccelecce": "lecce", "uslecce": "lecce", "cagliaricalcio": "cagliari", "bolognafc": "bologna",
     "sassuolocalcio": "sassuolo", "ussassuolo": "sassuolo", "veneziafc": "venezia", "acmonza": "monza",
     "frosinonecalcio": "frosinone", "atalantabc": "atalanta",
+    # Ligue 1 proper (the lines above came over from the Serie A repo and are harmless here)
+    "psg": "parissaintgermain", "parissg": "parissaintgermain",
 }
 
 

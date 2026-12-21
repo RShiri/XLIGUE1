@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "Ligue 1",
   "fotmob_league_id": "53",
-  "generated_utc": "2026-12-08T18:24:15.494381+00:00",
+  "generated_utc": "2026-12-20T23:48:24.966188+00:00",
   "matches": [
     {
       "fotmob_id": 5802905,
@@ -1651,10 +1651,10 @@
       "away": "Toulouse",
       "home_id": "8583",
       "away_id": "9941",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 1,
+      "away_score": 1,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803024,
@@ -1665,10 +1665,10 @@
       "away": "Paris FC",
       "home_id": "9847",
       "away_id": "6379",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 2,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803018,
@@ -1679,10 +1679,10 @@
       "away": "Strasbourg",
       "home_id": "8121",
       "away_id": "9848",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 1,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803020,
@@ -1693,10 +1693,10 @@
       "away": "Troyes",
       "home_id": "8521",
       "away_id": "10242",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 0,
+      "away_score": 1,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803021,
@@ -1707,10 +1707,10 @@
       "away": "Le Mans",
       "home_id": "9746",
       "away_id": "8682",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 2,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803023,
@@ -1721,10 +1721,10 @@
       "away": "Lens",
       "home_id": "9831",
       "away_id": "8588",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 1,
+      "away_score": 2,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803022,
@@ -1735,10 +1735,10 @@
       "away": "Lille",
       "home_id": "8689",
       "away_id": "8639",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 2,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803025,
@@ -1749,10 +1749,10 @@
       "away": "Monaco",
       "home_id": "9851",
       "away_id": "9829",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 4,
+      "away_score": 2,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803026,
@@ -1763,10 +1763,10 @@
       "away": "Marseille",
       "home_id": "9748",
       "away_id": "8592",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 1,
+      "away_score": 2,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5803027,
