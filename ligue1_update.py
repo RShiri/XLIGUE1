@@ -16,6 +16,10 @@ import os
 import subprocess
 import sys
 
+# The scheduled run has a Hebrew (cp1255) console: names like Köln or Atlético would stop it.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEASON = "2026-27"
 BUILD = ["build_match_details", "build_players", "build_shots", "build_data", "build_player_lab",
@@ -24,7 +28,7 @@ BUILD = ["build_match_details", "build_players", "build_shots", "build_data", "b
 
 def _run(args):
     r = subprocess.run([sys.executable, "-u", *args], cwd=HERE, text=True, encoding="utf-8", errors="replace",
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     print("\n".join(r.stdout.strip().splitlines()[-4:]), flush=True)
     return r.returncode
 
