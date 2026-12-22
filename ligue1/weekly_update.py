@@ -69,6 +69,31 @@ _GENERATED = ("ligue1_dashboard/data", "ligue1_dashboard/players.js", "ligue1_da
               "PROGRESS.md")
 
 
+# What _stage() commits: this run's outputs only.
+_STAGE = ("ligue1_dashboard/data", "ligue1_dashboard/data.js", "ligue1_dashboard/players.js", "ligue1_dashboard/shots.js",
+          "ligue1_dashboard/matches_detail", "ligue1_dashboard/player_lab", "ligue1_dashboard/player_pages",
+          "ligue1_dashboard/team_pages", "ligue1_dashboard/database", "ligue1_dashboard/index.html",
+          "ligue1_dashboard/match.html", "ligue1_dashboard/team.html", "ligue1_dashboard/compare.html",
+          "ligue1_dashboard/player_compare.html", "ligue1_png", "ligue1/schedules", "ligue1/team_stats",
+          "ligue1/understat_cache", "team_logos", "PROGRESS.md")
+
+
+def _stage_paths() -> list[str]:
+    paths = [p for p in _STAGE if (REPO_ROOT / p).exists()]
+    paths += [str(p.relative_to(REPO_ROOT)).replace("\\", "/") for p in (REPO_ROOT / "ligue1").glob("ws_range_*.json")]
+    return paths
+
+
+def _changed() -> bool:
+    """True when this run changed any of its outputs."""
+    rc, out = _git("status", "--porcelain", "--", *_stage_paths())
+    return rc == 0 and bool(out.strip())
+
+
+def _stage() -> None:
+    _git("add", "-A", "--", *_stage_paths())
+
+
 # Git Credential Manager can wait forever for a sign-in window nobody sees during an unattended run,
 # so pushes and pulls use the GitHub CLI's stored login instead.
 _GH_AUTH = ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
@@ -104,7 +129,7 @@ def _sync_and_push() -> tuple[int, str]:
             _git("checkout", "--theirs", "--", *pages)
         _git("add", "--", *files)
         _run([PY, "ligue1_dashboard/build_split.py"])  # re-hash index.html/match.html
-        _git("add", "-A")
+        _stage()
         rc, out = _git("commit", "--no-edit")
         if rc != 0:
             return rc, f"merge commit failed: {out}"
@@ -129,36 +154,36 @@ def main() -> None:
     _run([PY, "ligue1/fetch_match_extras.py", "--season", season])   # Match Centre "More match stats"
     rc2 = _run([PY, "ligue1_update.py"])
 
-    pushed = False
-    push_note = ""
-    if not args.no_push:
-        rc, status = _git("status", "--porcelain")
-        if status.strip():
-            _git("add", "-A")
-            rc, msg = _git("commit", "-m", f"[LIGUE1] weekly update ({season})")
-            if rc == 0:
-                rc, out = _sync_and_push()
-                if rc == 0:
-                    pushed = True
-                    print("Pushed to GitHub.")
-                else:
-                    push_note = f"git push failed: {out[:200]}"
-                    print(f"! {push_note}")
-            else:
-                push_note = f"git commit failed: {msg[:200]}"
-                print(f"! {push_note}")
-        else:
-            print("Nothing changed — skipping commit/push.")
-    else:
-        print("--no-push given — skipping deploy.")
-
     took = time.time() - started
-    ok = rc1 == 0 and rc2 == 0 and not push_note
-    summary = (f"Weekly update ({season}): schedule rc={rc1}, backfill rc={rc2}, "
-               f"pushed={pushed}" + (f", {push_note}" if push_note else "") +
-               f", took {int(took)}s")
+    ok = rc1 == 0 and rc2 == 0
+    summary = f"Weekly update ({season}): schedule rc={rc1}, backfill rc={rc2}, took {int(took)}s"
     print(f"\n{summary}")
-    log_platform(summary)
+    push_note = ""
+    if args.no_push:
+        print("--no-push given — skipping deploy.")
+        log_platform(summary + ", not pushed (--no-push)")
+    elif not (_changed() or not ok):
+        print("Nothing changed — skipping commit/push.")
+    else:
+        # The PROGRESS.md line is written BEFORE the commit and goes into it, so the file is never
+        # left modified for the next run to sweep into its commit. Only this run's generated files
+        # are staged (never `git add -A`): a hand edit in progress stays out of the automatic commit.
+        log_platform(summary + ", committed and pushed")
+        _stage()
+        rc, msg = _git("commit", "-m", f"[LIGUE1] weekly update ({season})")
+        if rc == 0:
+            rc, out = _sync_and_push()
+            if rc == 0:
+                print("Pushed to GitHub.")
+            else:
+                push_note = f"git push failed: {out[:200]}"
+        else:
+            push_note = f"git commit failed: {msg[:200]}"
+        if push_note:
+            print(f"! {push_note}")
+            # Left uncommitted on purpose: the next run commits this line with its own files.
+            log_platform(f"Weekly update ({season}): {push_note}")
+    ok = ok and not push_note
 
     if not ok:
         sys.exit(1)
